@@ -58,7 +58,7 @@ export default function Methodology() {
 
         <H2 id="mapping">3. Topic mapping</H2>
         <p>When you provide a syllabus, topics come only from it: PaperSignal will not invent a topic that is not in your course. Each question is scored against every syllabus topic using a blend of keyword evidence (62%) and semantic similarity (38%). A question can carry a secondary topic when the runner-up is close. Low-scoring matches are marked uncertain.</p>
-        <p>Similarity uses a local <code>lsa-hash-v1</code> embedding: hashed TF-IDF features reduced with latent semantic analysis, blended with lexical BM25-style overlap. It runs on the server, needs no external service, and is honestly lexical-latent rather than a large neural model. Without a syllabus, questions are clustered and the clusters are labelled from their own vocabulary.</p>
+        <p>Similarity uses a local <code>lsa-hash-v1</code> embedding: hashed word and character TF-IDF features reduced with latent semantic analysis, blended with direct lexical overlap. It runs on the server, needs no external service, and is honestly lexical-latent rather than a large neural model. Without a syllabus, questions are clustered and the clusters are labelled from their own vocabulary.</p>
 
         <H2 id="families">4. Question families and intent</H2>
         <p>Questions that ask about the same idea are grouped into a family even when worded differently, using the hybrid similarity above (threshold 0.42) within each topic. Each question also gets an intent (define, explain, compare, derive, design, apply, evaluate, list) from its command words, which drives the Question Fingerprint and the Answer Studio structure.</p>
@@ -76,7 +76,7 @@ export default function Methodology() {
             <tr><td>Mastery gap</td><td>10</td><td>How much of the topic you have not yet mastered, from your reviews and practice.</td></tr>
           </tbody>
         </table>
-        <p>When a component has no data (no syllabus hours, no practice yet), its weight is redistributed proportionally across the others, and the breakdown says so. You can change the weights in Settings; the analysis records which weights produced it. Every topic page shows its own breakdown, the papers behind it and an evidence-strength label (strong, moderate, limited) that depends on how many papers it rests on.</p>
+        <p>When a component has no data (no syllabus hours, no practice yet), its weight is redistributed proportionally across the others, and the breakdown says so. You can change the weights in Settings; the analysis records which weights produced it. Every topic page shows its own breakdown, the papers behind it and an evidence-strength label (strong, moderate, limited, or insufficient when fewer than four papers are analysed) that depends on how many papers it rests on.</p>
         <Callout title="What the score is not" tone="gold">A score of 90 does not mean a 90% chance. It means that, by these weighted measures of the past, this topic deserves more of your preparation time than a topic scoring 40.</Callout>
 
         <H2 id="backtest">6. Backtesting</H2>
