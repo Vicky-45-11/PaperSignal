@@ -1,10 +1,11 @@
 """The Archive: subjects, syllabus, document upload/verification, jobs."""
 from __future__ import annotations
 
+import json
 import re
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -126,6 +127,7 @@ def delete_subject(subject_id: str, request: Request, user: User = Depends(curre
     s = get_subject(db, subject_id, user, write=True)
     for p in db.scalars(select(ExamPaper).where(ExamPaper.subject_id == s.id)):
         storage.delete(p.storage_key)
+        storage.delete(f"{p.storage_key}.ocr.json")
     audit(db, user.id, "subject.delete", s.id, request)
     db.delete(s)
     db.commit()
@@ -266,20 +268,53 @@ def job_out(j: AnalysisJob) -> dict:
 
 
 @router.post("/subjects/{subject_id}/papers", status_code=201)
-async def upload_papers(subject_id: str, request: Request, files: list[UploadFile] = File(...), user: User = Depends(current_user),
-                        db: Session = Depends(get_db)):
+async def upload_papers(subject_id: str, request: Request, files: list[UploadFile] = File(default=[]), ocr: str | None = Form(None),
+                        upload_id: str | None = Form(None), upload_name: str | None = Form(None), upload_chunks: int | None = Form(None),
+                        user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Upload files directly, or finish a chunked upload (upload_id/upload_name/upload_chunks) whose
+    parts were sent to /uploads/chunk (serverless hosts cap request bodies at a few MB).
+    `ocr` (optional) is JSON {filename: {pages: {"1": {width, height, lines: [{text, bbox, conf}]}}}}
+    produced in the browser when the server has no OCR engine. It is untrusted text like the file itself."""
     s = get_settings()
     subject = get_subject(db, subject_id, user, write=True)
     if not limiter.check(f"upload:{user.id}", 30):
         raise HTTPException(429, "Upload limit reached. Try again in a minute.")
-    if len(files) > s.max_files_per_batch:
+    max_bytes = s.max_upload_mb * 1024 * 1024
+    items: list[tuple[str, bytes]] = []
+    if upload_id:
+        if not re.fullmatch(r"[a-f0-9]{32}", upload_id) or not upload_chunks or not (1 <= upload_chunks <= 64):
+            raise HTTPException(400, "Invalid chunked upload.")
+        parts = []
+        for i in range(upload_chunks):
+            part = storage.get_optional(f"{user.id}/upload-{upload_id}-{i}")
+            if part is None:
+                raise HTTPException(400, "A part of this upload is missing. Please upload the file again.")
+            parts.append(part)
+        for i in range(upload_chunks):
+            storage.delete(f"{user.id}/upload-{upload_id}-{i}")
+        data = b"".join(parts)
+        if len(data) > max_bytes:
+            raise HTTPException(400, f"File is larger than {s.max_upload_mb} MB.")
+        items.append((upload_name or "document", data))
+    if len(files) + len(items) > s.max_files_per_batch:
         raise HTTPException(400, f"Upload at most {s.max_files_per_batch} files at a time.")
     owned = db.scalar(select(func.count()).select_from(ExamPaper).where(ExamPaper.owner_id == user.id)) or 0
-    results = []
-    max_bytes = s.max_upload_mb * 1024 * 1024
+    client_ocr: dict = {}
+    if ocr:
+        if len(ocr) > 8 * 1024 * 1024:
+            raise HTTPException(400, "OCR data is too large.")
+        try:
+            parsed = json.loads(ocr)
+            client_ocr = parsed if isinstance(parsed, dict) else {}
+        except ValueError:
+            raise HTTPException(400, "OCR data is not valid JSON.") from None
     for f in files:
-        name = re.sub(r"[^\w.\- ()]+", "_", (f.filename or "document"))[:200]
-        data = await f.read(max_bytes + 1)
+        items.append((f.filename or "document", await f.read(max_bytes + 1)))
+    if not items:
+        raise HTTPException(400, "No file was sent.")
+    results = []
+    for original_name, data in items:
+        name = re.sub(r"[^\w.\- ()]+", "_", original_name)[:200]
         if len(data) > max_bytes:
             results.append({"filename": name, "status": "rejected", "error": f"File is larger than {s.max_upload_mb} MB."})
             continue
@@ -302,6 +337,9 @@ async def upload_papers(subject_id: str, request: Request, files: list[UploadFil
         elsewhere = db.scalar(select(ExamPaper).where(ExamPaper.owner_id == user.id, ExamPaper.checksum == digest))
         ext = {"application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg"}.get(mime, ".docx")
         key = storage.put(user.id, data, ext)
+        page_ocr = client_ocr.get(original_name) or client_ocr.get(name)
+        if isinstance(page_ocr, dict):
+            storage.put_at(f"{key}.ocr.json", json.dumps(page_ocr).encode())
         p = ExamPaper(owner_id=user.id, subject_id=subject.id, filename=name, mime=mime, size_bytes=len(data), checksum=digest, storage_key=key,
                       warnings=[f"The same file is also in another subject ('{elsewhere.filename}')."] if elsewhere else [])
         db.add(p)
@@ -314,6 +352,22 @@ async def upload_papers(subject_id: str, request: Request, files: list[UploadFil
     audit(db, user.id, "papers.upload", subject.id, request, count=len(results))
     db.commit()
     return {"results": results}
+
+
+@router.post("/uploads/chunk", status_code=201)
+async def upload_chunk(upload_id: str = Form(...), index: int = Form(...), chunk: UploadFile = File(...),
+                       user: User = Depends(current_user)):
+    """One part of a chunked upload. Parts are private to the user and removed when the upload finishes."""
+    s = get_settings()
+    if not re.fullmatch(r"[a-f0-9]{32}", upload_id) or not (0 <= index < 64):
+        raise HTTPException(400, "Invalid chunk.")
+    if not limiter.check(f"chunk:{user.id}", 120):
+        raise HTTPException(429, "Upload limit reached. Try again in a minute.")
+    data = await chunk.read(4 * 1024 * 1024 + 1)
+    if not data or len(data) > 4 * 1024 * 1024 or (index + 1) * 4 * 1024 * 1024 > s.max_upload_mb * 1024 * 1024 + 4 * 1024 * 1024:
+        raise HTTPException(400, "Chunk is empty or too large.")
+    storage.put_at(f"{user.id}/upload-{upload_id}-{index}", data)
+    return {"index": index, "bytes": len(data)}
 
 
 @router.get("/subjects/{subject_id}/papers")
@@ -428,6 +482,7 @@ def delete_paper(paper_id: str, request: Request, user: User = Depends(current_u
     for j in db.scalars(select(AnalysisJob).where(AnalysisJob.paper_id == p.id)):
         queue.cancel(db, j)
     storage.delete(p.storage_key)
+    storage.delete(f"{p.storage_key}.ocr.json")
     audit(db, user.id, "paper.delete", p.id, request)
     db.delete(p)
     db.commit()
@@ -457,6 +512,31 @@ def cancel_job(job_id: str, user: User = Depends(current_user), db: Session = De
         raise HTTPException(404, "Job not found.")
     queue.cancel(db, j)
     return job_out(j)
+
+
+@router.post("/jobs/pump")
+def pump_jobs(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Serverless hosts have no background worker: the browser calls this while the user has
+    jobs pending, and the request works through the queue for a bounded time. Jobs are
+    claimed with SKIP LOCKED, so overlapping calls never run the same job twice."""
+    import time
+
+    from ..jobs.worker import run_once
+
+    s = get_settings()
+    if not s.job_pump_enabled:
+        raise HTTPException(404, "Not available: a background worker processes jobs on this server.")
+    if not limiter.check(f"pump:{user.id}", 30):
+        raise HTTPException(429, "Too many requests.")
+    queue.recover_stale(db)
+    start, ran = time.time(), 0
+    while time.time() - start < max(5.0, s.job_pump_budget_s - 90):
+        if not run_once(f"pump:{user.id[:8]}"):
+            break
+        ran += 1
+    pending = db.scalar(select(func.count()).select_from(AnalysisJob).where(
+        AnalysisJob.owner_id == user.id, AnalysisJob.state.notin_(("completed", "failed", "cancelled")))) or 0
+    return {"ran": ran, "pending": pending}
 
 
 @router.get("/jobs")

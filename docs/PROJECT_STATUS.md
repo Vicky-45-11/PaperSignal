@@ -16,7 +16,7 @@
 
 ## Deployed
 
-- Static read-only edition on GitHub Pages: https://vicky-45-11.github.io/PaperSignal/ (see DEPLOYMENT.md). The full app (API, workers, accounts, uploads) is not hosted.
+- Static read-only edition on GitHub Pages: https://vicky-45-11.github.io/PaperSignal/ (see DEPLOYMENT.md). The full app can run free on Vercel + Supabase (see DEPLOYMENT.md, "Free full deployment"); the Supabase project and schema exist, and the Vercel projects are connected by the owner.
 
 ## Known gaps
 - Email verification and password reset (need an email provider).

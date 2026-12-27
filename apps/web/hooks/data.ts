@@ -38,3 +38,9 @@ export function useObservatory(params: Record<string, string | number | undefine
   const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v != null && v !== "").map(([k, v]) => [k, String(v)])).toString();
   return useQuery({ queryKey: ["observatory", subjectId, qs], queryFn: () => api<ObservatoryData>(`/subjects/${subjectId}/observatory${qs ? `?${qs}` : ""}`), enabled: !!subjectId, placeholderData: (p) => p });
 }
+
+export type Capabilities = { server_ocr: boolean; job_pump: boolean; max_upload_mb: number; upload_chunk_mb: number };
+/** What this deployment can do (browser OCR and the job pump are used on serverless hosts). */
+export function useCapabilities(enabled = true) {
+  return useQuery({ queryKey: ["capabilities"], queryFn: () => api<Capabilities>("/capabilities"), enabled, staleTime: Infinity, retry: 1 });
+}

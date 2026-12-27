@@ -99,7 +99,49 @@ def _ocr_image(img, scale: float = 1.0, lang: str = "eng") -> tuple[list[Line], 
     return lines, mean
 
 
-def extract_pdf(data: bytes, max_pages: int, ocr: bool = True, lang: str = "eng") -> list[Page]:
+MAX_CLIENT_LINES = 400
+MAX_CLIENT_LINE_CHARS = 1000
+
+
+def client_ocr_page(client_ocr: dict | None, page_number: int, width: float) -> tuple[list[Line], float | None] | None:
+    """OCR lines produced in the user's browser (hosted edition, where the server has no
+    OCR engine). Treated exactly like other untrusted document text: bounded, coerced to
+    plain strings, and boxes rescaled from the rendered image to page units."""
+    if not client_ocr:
+        return None
+    pg = (client_ocr.get("pages") or {}).get(str(page_number))
+    if not isinstance(pg, dict):
+        return None
+    try:
+        scale = float(width) / float(pg.get("width") or 0)
+    except (TypeError, ValueError, ZeroDivisionError):
+        return None
+    if not (0 < scale < 100):
+        return None
+    lines: list[Line] = []
+    confs: list[float] = []
+    for raw in (pg.get("lines") or [])[:MAX_CLIENT_LINES]:
+        if not isinstance(raw, dict):
+            continue
+        text = " ".join(str(raw.get("text") or "").split())[:MAX_CLIENT_LINE_CHARS]
+        if not text:
+            continue
+        box = raw.get("bbox")
+        bbox = None
+        if isinstance(box, list) and len(box) == 4 and all(isinstance(v, (int, float)) for v in box):
+            bbox = [round(float(v) * scale, 1) for v in box]
+        try:
+            conf = min(1.0, max(0.0, float(raw.get("conf"))))
+        except (TypeError, ValueError):
+            conf = None
+        if conf is not None:
+            confs.append(conf)
+        lines.append(Line(text, bbox, conf))
+    lines.sort(key=lambda l: (l.bbox[1], l.bbox[0]) if l.bbox else (0, 0))
+    return lines, (round(sum(confs) / len(confs), 3) if confs else None)
+
+
+def extract_pdf(data: bytes, max_pages: int, ocr: bool = True, lang: str = "eng", client_ocr: dict | None = None) -> list[Page]:
     import pymupdf
 
     try:
@@ -126,7 +168,11 @@ def extract_pdf(data: bytes, max_pages: int, ocr: bool = True, lang: str = "eng"
         page.lines = _merge_same_row(page.lines)
         native_chars = sum(len(l.text) for l in page.lines)
         if native_chars < SCANNED_CHAR_THRESHOLD:
-            if ocr and ocr_available():
+            provided = client_ocr_page(client_ocr, pno + 1, page.width)
+            if provided is not None and provided[0]:
+                page.lines, page.ocr_confidence = provided
+                page.method = "ocr"
+            elif ocr and ocr_available():
                 from PIL import Image
 
                 zoom = 220 / 72
@@ -157,7 +203,7 @@ def _merge_same_row(lines: list[Line]) -> list[Line]:
     return out
 
 
-def extract_image(data: bytes, lang: str = "eng") -> list[Page]:
+def extract_image(data: bytes, lang: str = "eng", client_ocr: dict | None = None) -> list[Page]:
     from PIL import Image, ImageOps
 
     try:
@@ -170,6 +216,10 @@ def extract_image(data: bytes, lang: str = "eng") -> list[Page]:
         raise DocumentRejected("The image resolution is too large.")
     img = ImageOps.exif_transpose(img).convert("L")
     page = Page(page_number=1, width=img.width, height=img.height, method="image-ocr")
+    provided = client_ocr_page(client_ocr, 1, img.width)
+    if provided is not None and provided[0]:
+        page.lines, page.ocr_confidence = provided
+        return [page]
     if not ocr_available():
         page.method = "scanned-no-ocr"
         return [page]
@@ -201,12 +251,13 @@ def extract_docx(data: bytes) -> list[Page]:
     return [page]
 
 
-def extract_document(data: bytes, filename: str, max_pages: int = 60, ocr: bool = True, lang: str = "eng") -> dict:
+def extract_document(data: bytes, filename: str, max_pages: int = 60, ocr: bool = True, lang: str = "eng",
+                     client_ocr: dict | None = None) -> dict:
     mime = sniff_mime(data, filename)
     if mime == "application/pdf":
-        pages = extract_pdf(data, max_pages, ocr, lang)
+        pages = extract_pdf(data, max_pages, ocr, lang, client_ocr)
     elif mime.startswith("image/"):
-        pages = extract_image(data, lang)
+        pages = extract_image(data, lang, client_ocr)
     else:
         pages = extract_docx(data)
     return {"mime": mime, "pages": [p.to_dict() for p in pages]}

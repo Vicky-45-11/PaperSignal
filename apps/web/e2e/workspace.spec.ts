@@ -22,6 +22,7 @@ test.describe("signed-in workspace", () => {
     await page.goto("/app/upload");
     await page.setInputFiles("input[type=file]", path.resolve(__dirname, "fixtures", "sample-paper.pdf"));
     await page.getByRole("button", { name: /^Upload 1 file$/ }).click();
+    await expect(page.getByText("queued · open")).toBeVisible({ timeout: 60_000 });
     await page.goto("/app/archive");
     await expect(page.getByText(/sample-paper\.pdf|Apr\/May 2025/).first()).toBeVisible();
     await expect(page.getByText(/ready|needs review/i).first()).toBeVisible({ timeout: 60_000 });

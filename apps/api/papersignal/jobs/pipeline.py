@@ -96,7 +96,9 @@ def ingest(db: Session, job: AnalysisJob) -> None:
 
     queue.update(db, job, "extracting", 0.15, "Extracting text (scanned pages are OCR'd)")
     t0 = time.time()
-    ex = run_extraction(data, paper.filename, s.max_pages_per_document, s.ocr_enabled, s.ocr_language, timeout=s.job_timeout_s)
+    client_ocr = storage.get_optional(f"{paper.storage_key}.ocr.json")
+    ex = run_extraction(data, paper.filename, s.max_pages_per_document, s.ocr_enabled, s.ocr_language, timeout=s.job_timeout_s,
+                        client_ocr=client_ocr)
     pages = ex["pages"]
     ocr_pages = sum(1 for p in pages if p["method"] in ("ocr", "image-ocr"))
     no_ocr = sum(1 for p in pages if p["method"] == "scanned-no-ocr")

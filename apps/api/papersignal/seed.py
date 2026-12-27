@@ -52,6 +52,7 @@ def seed_demo(corpus_dir: Path | None = None) -> str:
         if old:
             for p in db.scalars(select(ExamPaper).where(ExamPaper.subject_id == old.id)):
                 storage.delete(p.storage_key)
+                storage.delete(f"{p.storage_key}.ocr.json")
             db.delete(old)
             db.flush()
         s = Subject(owner_id=user.id, name=f"{SUBJECT['name']} (demo)", code=SUBJECT["code"], institution=SUBJECT["institution"], is_demo=True)

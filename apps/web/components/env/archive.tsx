@@ -6,7 +6,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import * as React from "react";
 import { Badge, Button, Dialog, Empty, ErrorState, Field, Input, LinkButton, Notice, PageHeader, Panel, ProgressBar, Section, Select, SkeletonBlock, Textarea, cx } from "@/components/ui";
 import { IconUpload } from "@/components/shell/icons";
-import { usePapers, useSubject } from "@/hooks/data";
+import { useCapabilities, usePapers, useSubject } from "@/hooks/data";
 import { api, ApiError, pct } from "@/lib/api";
 import { STATE_LABEL } from "@/lib/labels";
 import { usePrefs } from "@/lib/store";
@@ -221,7 +221,7 @@ export function Archive() {
 }
 
 /* ================================================================= Upload */
-type UploadRow = { name: string; size: number; state: "pending" | "uploading" | "queued" | "duplicate" | "rejected" | "error"; error?: string; paperId?: string };
+type UploadRow = { name: string; size: number; state: "pending" | "reading" | "uploading" | "queued" | "duplicate" | "rejected" | "error"; error?: string; paperId?: string };
 const ACCEPT = ".pdf,.png,.jpg,.jpeg,.docx";
 
 export function Upload() {
@@ -234,36 +234,79 @@ export function Upload() {
   const abort = React.useRef<AbortController | null>(null);
   const jobs = useQuery({ queryKey: ["jobs", subjectId], queryFn: () => api<Job[]>(`/jobs?subject_id=${subjectId}`), enabled: !!subjectId && !demo, refetchInterval: (q) => (q.state.data?.some((j) => ACTIVE.includes(j.state)) ? 2000 : false) });
   const cancel = useMutation({ mutationFn: (id: string) => api(`/jobs/${id}/cancel`, { method: "POST" }), onSuccess: () => qc.invalidateQueries({ queryKey: ["jobs"] }) });
+  const caps = useCapabilities(!demo);
   if (demo) return <><PageHeader kicker="The Archive" title="Upload papers" /><DemoReadOnly what="Uploading papers" /></>;
   if (!subjectId) return <NoSubject />;
+  const maxMb = caps.data?.max_upload_mb ?? 20;
   const addFiles = (fl: FileList | File[]) => {
     const arr = Array.from(fl).slice(0, 20);
     setFiles((f) => [...f, ...arr].slice(0, 20));
-    setRows((r) => [...r, ...arr.map((f) => ({ name: f.name, size: f.size, state: "pending" as const, error: f.size > 20 * 1024 * 1024 ? "Larger than 20 MB" : undefined }))].slice(0, 20));
+    setRows((r) => [...r, ...arr.map((f) => ({ name: f.name, size: f.size, state: "pending" as const, error: f.size > maxMb * 1024 * 1024 ? `Larger than ${maxMb} MB` : undefined }))].slice(0, 20));
   };
+  const setRow = (name: string, patch: Partial<UploadRow>) => setRows((r) => r.map((x) => (x.name === name ? { ...x, ...patch } : x)));
+  // One request per file: serverless hosts cap request bodies (Vercel: 4.5 MB), and each file
+  // gets its own result. When the server has no OCR engine, scanned pages and photos are read
+  // in the browser first and their text is sent alongside the original file.
   const send = async () => {
     setBusy(true);
     abort.current = new AbortController();
-    setRows((r) => r.map((x) => (x.state === "pending" ? { ...x, state: "uploading" } : x)));
-    const fd = new FormData();
-    files.forEach((f) => fd.append("files", f));
+    const signal = abort.current.signal;
+    const browserOcrNeeded = caps.data ? !caps.data.server_ocr : false;
+    const done: string[] = [];
     try {
-      const res = await api<{ results: { filename: string; status: string; error?: string; paper?: Paper; paper_id?: string }[] }>(`/subjects/${subjectId}/papers`, { method: "POST", body: fd, signal: abort.current.signal });
-      setRows((r) => r.map((x) => {
-        const m = res.results.find((y) => y.filename === x.name);
-        return m ? { ...x, state: m.status as UploadRow["state"], error: m.error, paperId: m.paper?.id ?? m.paper_id } : x;
-      }));
-      setFiles([]);
-      qc.invalidateQueries({ queryKey: ["jobs"] });
+      for (const f of files) {
+        if (signal.aborted) break;
+        if (f.size > maxMb * 1024 * 1024) { setRow(f.name, { state: "rejected", error: `Larger than ${maxMb} MB` }); done.push(f.name); continue; }
+        const fd = new FormData();
+        fd.append("files", f);
+        if (browserOcrNeeded) {
+          setRow(f.name, { state: "reading", error: undefined });
+          try {
+            const { browserOcr } = await import("@/lib/browser-ocr");
+            const ocr = await browserOcr(f, (m) => setRow(f.name, { error: m }));
+            if (ocr) fd.append("ocr", JSON.stringify({ [f.name]: ocr }));
+            setRow(f.name, { error: undefined });
+          } catch {
+            setRow(f.name, { error: "Could not read text in the browser; uploading the file anyway" });
+          }
+        }
+        setRow(f.name, { state: "uploading" });
+        try {
+          const chunk = Math.floor((caps.data?.upload_chunk_mb ?? 0) * 1024 * 1024);
+          if (chunk > 0 && f.size > chunk) {
+            const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+            const n = Math.ceil(f.size / chunk);
+            for (let i = 0; i < n; i++) {
+              setRow(f.name, { error: `Sending part ${i + 1} of ${n}…` });
+              const part = new FormData();
+              part.append("upload_id", id);
+              part.append("index", String(i));
+              part.append("chunk", f.slice(i * chunk, (i + 1) * chunk), "part");
+              await api(`/uploads/chunk`, { method: "POST", body: part, signal });
+            }
+            fd.delete("files");
+            fd.append("upload_id", id);
+            fd.append("upload_name", f.name);
+            fd.append("upload_chunks", String(n));
+            setRow(f.name, { error: undefined });
+          }
+          const res = await api<{ results: { filename: string; status: string; error?: string; paper?: Paper; paper_id?: string }[] }>(`/subjects/${subjectId}/papers`, { method: "POST", body: fd, signal });
+          const m = res.results[0];
+          setRow(f.name, m ? { state: m.status as UploadRow["state"], error: m.error, paperId: m.paper?.id ?? m.paper_id } : { state: "error", error: "No result" });
+        } catch (e) {
+          setRow(f.name, { state: "error", error: (e as Error).name === "AbortError" ? "Cancelled" : err(e, "Upload failed") });
+        }
+        done.push(f.name);
+        qc.invalidateQueries({ queryKey: ["jobs"] });
+      }
+      setFiles((fs) => fs.filter((x) => !done.includes(x.name)));
       qc.invalidateQueries({ queryKey: ["papers"] });
-    } catch (e) {
-      setRows((r) => r.map((x) => (x.state === "uploading" ? { ...x, state: "error", error: (e as Error).name === "AbortError" ? "Cancelled" : err(e, "Upload failed") } : x)));
     } finally { setBusy(false); }
   };
   const recent = (jobs.data ?? []).filter((j) => j.kind === "ingest" || j.kind === "analyse").slice(0, 12);
   return (
     <>
-      <PageHeader kicker="The Archive" title="Upload past papers">PDFs, scanned PDFs, phone photos and Word files. Up to 20 files, 20 MB and 60 pages each. Files are type-checked by content, parsed in an isolated process, and stored privately.</PageHeader>
+      <PageHeader kicker="The Archive" title="Upload past papers">PDFs, scanned PDFs, phone photos and Word files. Up to 20 files, {maxMb} MB and 60 pages each. Files are type-checked by content, parsed in an isolated process, and stored privately.</PageHeader>
       <div className="grid gap-10 xl:grid-cols-[1fr_420px]">
         <div>
           <label onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); addFiles(e.dataTransfer.files); }}
@@ -289,8 +332,9 @@ export function Upload() {
             </ul>
           )}
           <div className="mt-4 flex gap-2">
-            <Button variant="primary" onClick={send} disabled={!files.length || busy}>{busy ? "Uploading…" : `Upload ${files.length || ""} file${files.length === 1 ? "" : "s"}`}</Button>
+            <Button variant="primary" onClick={send} disabled={!files.length || busy}>{busy ? "Working…" : `Upload ${files.length || ""} file${files.length === 1 ? "" : "s"}`}</Button>
             {busy && <Button variant="ghost" onClick={() => abort.current?.abort()}>Cancel upload</Button>}
+            {busy && <span className="self-center text-[12.5px] text-muted">Keep this page open until every file says queued.</span>}
             {!busy && rows.length > 0 && <Button variant="ghost" onClick={() => { setRows([]); setFiles([]); }}>Clear list</Button>}
           </div>
           <Notice className="mt-8" title="Only upload what you may use">Upload papers you have the right to use. Do not upload anything obtained by bypassing a portal’s access controls. Papers stay private unless you choose to share one to the Community Archive.</Notice>

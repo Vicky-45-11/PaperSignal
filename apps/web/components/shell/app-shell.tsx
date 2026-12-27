@@ -11,6 +11,7 @@ import { usePrefs } from "@/lib/store";
 import { useWorkspace } from "@/lib/subject-context";
 import { CommandPalette } from "./command-palette";
 import { CopilotDrawer } from "./copilot";
+import { JobPump } from "./job-pump";
 import { IconClose, IconMenu, IconMoon, IconSearch, IconSidebar, IconSpark, IconSun } from "./icons";
 import { ACCOUNT_NAV, ALL_ITEMS, NAV, titleFor } from "./nav";
 
@@ -57,6 +58,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-bg text-ink">
+      {!demo && <JobPump />}
       {demo && (
         <div className="relative z-40 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-gold/60 bg-[color-mix(in_srgb,var(--gold)_16%,var(--bg))] px-4 py-1.5 text-center text-[13px]">
           <span className="font-mono text-[11px] uppercase tracking-wider text-gold-text">Public demo</span>

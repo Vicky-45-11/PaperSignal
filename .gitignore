@@ -16,3 +16,4 @@ test-results/
 *.tsbuildinfo
 .next-build/
 apps/web-static/
+apps/web/public/ocr/

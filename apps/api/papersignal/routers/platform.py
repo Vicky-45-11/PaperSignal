@@ -291,6 +291,16 @@ def public_flags(db: Session = Depends(get_db)):
 
 
 # ------------------------------------------------------------------ health + demo
+@router.get("/capabilities")
+def capabilities():
+    """What this deployment can do, so the browser can fill gaps (e.g. OCR in the browser on hosts without Tesseract)."""
+    from ..engine.extract import ocr_available
+
+    s = get_settings()
+    return {"server_ocr": bool(s.ocr_enabled and ocr_available()), "job_pump": s.job_pump_enabled, "max_upload_mb": s.max_upload_mb,
+            "upload_chunk_mb": s.upload_chunk_mb}
+
+
 @router.get("/health")
 def health():
     return {"status": "ok"}
@@ -302,9 +312,39 @@ def ready(db: Session = Depends(get_db)):
     return {"status": "ready", "ocr": ocr_available()}
 
 
+def _seed_demo_once(db: Session):
+    """Serverless hosts have no deploy-time shell: the first visit to the demo seeds it from the
+    synthetic corpus shipped with the code. A Postgres advisory lock makes sure only one request
+    does it; others are told to retry."""
+    from ..db import get_engine
+    from ..seed import seed_demo, seed_flags
+
+    with get_engine().connect() as conn:
+        if not conn.execute(text("SELECT pg_try_advisory_lock(4242001)")).scalar():
+            raise HTTPException(503, "The demo is being prepared. Please try again in a minute.")
+        try:
+            from ..jobs.worker import run_pending
+
+            if db.scalar(select(Subject).where(Subject.is_demo.is_(True))):
+                run_pending(200)  # finish a seed that an interrupted request started
+            else:
+                seed_flags()
+                seed_demo()
+        finally:
+            conn.execute(text("SELECT pg_advisory_unlock(4242001)"))
+            conn.commit()
+    db.expire_all()
+    return db.scalar(select(Subject).where(Subject.is_demo.is_(True)))
+
+
 @router.get("/demo")
 def demo_subject(db: Session = Depends(get_db)):
     s = db.scalar(select(Subject).where(Subject.is_demo.is_(True)))
+    if get_settings().auto_seed_demo and not get_settings().is_sqlite:
+        unfinished = s is not None and (db.scalar(select(func.count()).select_from(AnalysisJob).where(
+            AnalysisJob.subject_id == s.id, AnalysisJob.state.notin_(("completed", "failed", "cancelled")))) or 0)
+        if s is None or unfinished:
+            s = _seed_demo_once(db)
     if not s:
         raise HTTPException(404, "The demo has not been seeded on this server.")
     return {"subject_id": s.id, "name": s.name, "code": s.code, "institution": s.institution,

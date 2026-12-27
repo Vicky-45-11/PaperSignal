@@ -200,6 +200,7 @@ def delete_all_documents(body: ConfirmPassword, request: Request, user: User = D
     papers = db.scalars(select(ExamPaper).where(ExamPaper.owner_id == user.id)).all()
     for p in papers:
         storage.delete(p.storage_key)
+        storage.delete(f"{p.storage_key}.ocr.json")
         db.delete(p)
     for r in db.scalars(select(ReferenceDocument).where(ReferenceDocument.owner_id == user.id)):
         storage.delete(r.storage_key)
@@ -216,6 +217,7 @@ def delete_account(body: ConfirmPassword, request: Request, response: Response, 
     uid = user.id
     for p in db.scalars(select(ExamPaper).where(ExamPaper.owner_id == uid)):
         storage.delete(p.storage_key)
+        storage.delete(f"{p.storage_key}.ocr.json")
     storage.delete_owner(uid)
     db.execute(delete(Feedback).where(Feedback.owner_id == uid))
     db.delete(user)  # cascades to every owned row (ON DELETE CASCADE)

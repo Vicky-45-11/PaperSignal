@@ -23,6 +23,12 @@ def get_engine() -> Engine:
     if _engine is None:
         url = get_settings().database_url
         kwargs: dict = {"pool_pre_ping": True, "future": True}
+        if get_settings().db_null_pool:
+            from sqlalchemy.pool import NullPool
+
+            kwargs = {"future": True, "poolclass": NullPool}
+            if ":6543/" in url:  # Supabase transaction pooler: no server-side prepared statements
+                kwargs["connect_args"] = {"prepare_threshold": None}
         if url.startswith("sqlite"):
             kwargs["connect_args"] = {"check_same_thread": False}
         _engine = create_engine(url, **kwargs)
