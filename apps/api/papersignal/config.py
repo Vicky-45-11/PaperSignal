@@ -5,7 +5,6 @@ import secrets
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,7 +17,7 @@ class Settings(BaseSettings):
 
     # Auth. In production SECRET_KEY must be set explicitly; a random per-process key
     # is only acceptable for local development (sessions die on restart).
-    secret_key: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
+    secret_key: str = ""
     access_token_minutes: int = 60 * 12
     cookie_secure: bool = False
     cookie_domain: str | None = None
@@ -52,6 +51,14 @@ class Settings(BaseSettings):
 
     # Admin bootstrap: comma separated emails that become admin on signup.
     admin_emails: list[str] = []
+
+    def model_post_init(self, __context) -> None:
+        if not self.secret_key:
+            if self.env == "production":
+                raise RuntimeError("PAPERSIGNAL_SECRET_KEY must be set (32+ characters) in production")
+            self.secret_key = secrets.token_urlsafe(48)
+        if self.env == "production" and len(self.secret_key) < 32:
+            raise RuntimeError("PAPERSIGNAL_SECRET_KEY must be at least 32 characters in production")
 
     @property
     def is_sqlite(self) -> bool:

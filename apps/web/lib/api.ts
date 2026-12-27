@@ -32,7 +32,9 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
   if (!res.ok) {
     const msg = typeof data === "object" && data && "detail" in data ? String((data as { detail: unknown }).detail) : `Request failed (${res.status})`;
     if (res.status === 401 && typeof window !== "undefined" && window.location.pathname.startsWith("/app")) {
-      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}&expired=1`;
+      // A full reload on expiry is deliberate: it drops every cached query from the old session.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}&expired=1`);
     }
     throw new ApiError(res.status, msg, (data as { errors?: { field: string; message: string }[] })?.errors);
   }

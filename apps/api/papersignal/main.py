@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import os
+from contextlib import asynccontextmanager
+
 import json
 import logging
 import time
@@ -35,11 +38,21 @@ def configure_logging():
 log = logging.getLogger("papersignal.http")
 
 
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):  # pragma: no cover - exercised by the running server
+    configure_logging()
+    if os.environ.get("PAPERSIGNAL_INLINE_WORKER") == "1":
+        from .jobs.worker import start_inline_thread
+
+        start_inline_thread()
+    yield
+
+
 def create_app() -> FastAPI:
     s = get_settings()
     if s.env == "production" and len(s.secret_key) < 32:
         raise RuntimeError("PAPERSIGNAL_SECRET_KEY must be set (32+ chars) in production")
-    app = FastAPI(title="PaperSignal API", version="1.0.0", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
+    app = FastAPI(lifespan=_lifespan, title="PaperSignal API", version="1.0.0", docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
     app.add_middleware(CORSMiddleware, allow_origins=s.cors_origins, allow_credentials=True,
                        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["content-type", "x-csrf-token", "authorization"])
 
@@ -73,16 +86,6 @@ def create_app() -> FastAPI:
 
     for r in (auth.router, archive.router, intelligence.router, strategy.router, study.router, platform.router):
         app.include_router(r)
-
-    @app.on_event("startup")
-    def _startup():  # pragma: no cover - exercised by the running server
-        configure_logging()
-        import os
-
-        if os.environ.get("PAPERSIGNAL_INLINE_WORKER") == "1":
-            from .jobs.worker import start_inline_thread
-
-            start_inline_thread()
 
     return app
 

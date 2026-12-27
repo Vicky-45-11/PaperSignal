@@ -28,12 +28,12 @@ export default function Privacy() {
         <H2 id="use">How it is used</H2>
         <p>Only to provide the product to you: to analyse your papers, show your results, keep your account secure and fix problems. Anonymous demo visitors are not tracked.</p>
         <H2 id="access">Who can see it</H2>
-        <p>Files are stored privately and served only through short-lived signed links. Database rows are isolated per user, enforced both in the application and by row-level security policies in PostgreSQL. Administrators can see account details and file metadata with masked filenames for support and moderation; they cannot open your documents. Papers you choose to share in the Community Archive are reviewed before anyone else sees them, and you can withdraw them.</p>
+        <p>Files are stored privately and served only through short-lived signed links. Every database query is scoped to the signed-in user, and PostgreSQL row-level security policies add a second layer for any other database role. Administrators can see account details and file metadata with masked filenames for support and moderation; they cannot open your documents. Papers you choose to share in the Community Archive are reviewed before anyone else sees them, and you can withdraw them.</p>
         <H2 id="ai">Language models</H2>
         <p>PaperSignal works without any language model. If the operator enables one (Anthropic&apos;s Claude), the question text needed to answer a Copilot request or draft an outline is sent to that provider under its terms, which for the default model include 30-day retention. Your files themselves are not sent.</p>
         <Callout title="Operator note">If you deploy PaperSignal, list your hosting provider, storage location and any language model provider here before opening sign-ups.</Callout>
         <H2 id="rights">Export and deletion</H2>
-        <p>From Account settings you can download a JSON export of your data, delete all your documents, sign out of every device, or delete your account. Deletion removes your files from storage and your records from the database immediately; backups, if the operator keeps them, expire on their normal schedule.</p>
+        <p>From Account settings you can download a ZIP export containing your records as JSON and your original documents, delete all your documents, sign out of every device, or delete your account. Deletion removes your files from storage and your records from the database immediately; backups, if the operator keeps them, expire on their normal schedule.</p>
         <H2 id="minors">Younger students</H2>
         <p>If you are under the age of digital consent where you live, you may use PaperSignal only with permission from a parent or guardian, which you confirm at sign-up.</p>
         <H2 id="contact">Contact</H2>

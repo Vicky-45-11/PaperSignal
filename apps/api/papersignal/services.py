@@ -65,7 +65,11 @@ def question_rows(db: Session, av: AnalysisVersion) -> list[dict]:
     for qt in qts:
         by_q[qt.question_id].append(qt)
     papers = {p.id: p for p in db.scalars(select(ExamPaper).where(ExamPaper.id.in_(av.paper_ids)))} if av.paper_ids else {}
-    qs = db.scalars(select(ExtractedQuestion).where(ExtractedQuestion.id.in_(list(by_q.keys()) or [""]))).all()
+    # Every analysed question, including ones the engine could not map to a topic: hiding
+    # unmapped questions would make the archive look more complete than it is.
+    cand = db.scalars(select(ExtractedQuestion).where(ExtractedQuestion.paper_id.in_(av.paper_ids or [""]), ExtractedQuestion.excluded.is_(False))).all()
+    parents = {q.parent_id for q in cand if q.parent_id}
+    qs = [q for q in cand if q.id in by_q or (q.id not in parents and "container" not in (q.flags or []) and q.text.strip())]
     out = []
     for q in qs:
         p = papers.get(q.paper_id)

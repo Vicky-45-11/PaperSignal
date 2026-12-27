@@ -28,12 +28,13 @@ export function Intro() {
   const [gone, setGone] = React.useState(false);
   const raf = React.useRef(0);
   const done = React.useCallback(() => { done_(); setGone(true); }, []);
+  const skip = React.useCallback(() => { cancelAnimationFrame(raf.current); done(); }, [done]);
 
   React.useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced";
     let seen = false;
     try { seen = sessionStorage.getItem("ps.intro") === "1"; } catch { /* storage unavailable */ }
-    if (reduced || seen) { setGone(true); return; }
+    if (reduced || seen) return;
     const start = performance.now();
     const tick = (now: number) => {
       const v = Math.min(1.12, (now - start) / DURATION);
@@ -44,8 +45,7 @@ export function Intro() {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") skip(); };
     window.addEventListener("keydown", onKey);
     return () => { cancelAnimationFrame(raf.current); window.removeEventListener("keydown", onKey); };
-  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
-  const skip = () => { cancelAnimationFrame(raf.current); done(); };
+  }, [done, skip]);
   if (gone || t == null) return null;
 
   const pIn = seg(t, 0, 0.14), pHi = seg(t, 0.16, 0.3), pCon = seg(t, 0.3, 0.44), pTime = seg(t, 0.44, 0.58);

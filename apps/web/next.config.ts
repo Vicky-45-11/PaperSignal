@@ -26,6 +26,7 @@ const security = [
 
 const config: NextConfig = {
   reactStrictMode: true,
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
   transpilePackages: ["@papersignal/ui", "@papersignal/contracts"],
   // Same-origin API proxy: session cookies stay first-party and the browser never sees the API origin.

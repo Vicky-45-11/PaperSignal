@@ -24,7 +24,8 @@ export default function Fingerprints() {
   const list = useQuestions({ q: debounced || undefined });
   const fp = useQuery({ queryKey: ["fp", selected], queryFn: () => api<Fingerprint>(`/questions/${selected}/fingerprint`), enabled: !!selected });
   const [cmp, setCmp] = React.useState<string | null>(null);
-  React.useEffect(() => setCmp(null), [selected]);
+  const [lastSel, setLastSel] = React.useState(selected);
+  if (selected !== lastSel) { setLastSel(selected); setCmp(null); }
   React.useEffect(() => { if (!selected && list.data?.[0]) router.replace(`${base}/fingerprints?q=${list.data[0].id}`, { scroll: false }); }, [selected, list.data, base, router]);
   if (!subjectId) return <NoSubject />;
   const pick = (id: string) => router.replace(`${base}/fingerprints?q=${id}`, { scroll: false });

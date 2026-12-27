@@ -330,10 +330,12 @@ export function PaperStudio() {
   const confirmAll = useMutation({ mutationFn: () => api(`/papers/${paperId}/confirm-all`, { method: "POST" }), onSuccess: () => { inv(); qc.invalidateQueries({ queryKey: ["papers"] }); } });
   const meta = useMutation({ mutationFn: (body: Record<string, unknown>) => api(`/papers/${paperId}`, { method: "PATCH", json: body }), onSuccess: inv });
   const d = q.data;
-  React.useEffect(() => {
+  const [pageSrc, setPageSrc] = React.useState<[unknown, unknown]>([null, null]);
+  if (pageSrc[0] !== sel || pageSrc[1] !== d) {
+    setPageSrc([sel, d]);
     const target = d?.questions.find((x) => x.id === sel);
     if (target?.page_number) setPage(target.page_number);
-  }, [sel, d]);
+  }
   if (q.isLoading) return <SkeletonBlock rows={10} />;
   if (q.error) return <ErrorState error={q.error} />;
   const p = d!;
@@ -381,6 +383,8 @@ export function PaperStudio() {
             )}
             {pg && isImage && pg.width > 0 && (
               <div className="relative" style={{ aspectRatio: `${pg.width} / ${pg.height}` }}>
+                {/* Short-lived signed page render with bbox overlays; next/image optimisation would cache the private URL. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={imgUrl} alt={`Page ${page} of ${p.label}`} className="absolute inset-0 h-full w-full" />
                 {qs.filter((x) => x.page_number === page && x.bbox).map((x) => (
                   <button key={x.id} onClick={() => setSel(x.id)} aria-label={`Select question ${x.number}`}

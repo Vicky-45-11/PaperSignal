@@ -186,3 +186,7 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before { animation
   body::before, .no-print { display: none !important; }
   html { background: #fff; }
 }
+
+@keyframes signal-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.signal-draw { stroke-dasharray: 1; animation: signal-draw 1.4s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .signal-draw { animation: none; stroke-dashoffset: 0; } }

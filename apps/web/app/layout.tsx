@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, IBM_Plex_Mono, Instrument_Serif } from "next/font/google";
+import Script from "next/script";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
@@ -28,10 +29,8 @@ const themeInit = `try{var p=JSON.parse(localStorage.getItem('papersignal.prefs'
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${serif.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInit }} />
-      </head>
       <body>
+        <Script id="theme-init" strategy="beforeInteractive">{themeInit}</Script>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-bg focus:px-3 focus:py-2 focus:border">Skip to content</a>
         <div id="__root">
           <Providers>{children}</Providers>

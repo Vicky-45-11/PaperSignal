@@ -13,7 +13,8 @@ export function SiteHeader() {
   const [open, setOpen] = React.useState(false);
   const [scrolled, setScrolled] = React.useState(false);
   React.useEffect(() => { const f = () => setScrolled(window.scrollY > 8); f(); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
-  React.useEffect(() => setOpen(false), [path]);
+  const [lastPath, setLastPath] = React.useState(path);
+  if (path !== lastPath) { setLastPath(path); setOpen(false); }
   return (
     <header className={cx("sticky top-0 z-40 border-b transition-colors", scrolled ? "border-line bg-bg/95 backdrop-blur-[2px]" : "border-transparent bg-bg")}>
       <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-8 px-5 sm:px-8">

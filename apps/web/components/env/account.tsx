@@ -123,9 +123,11 @@ export function Settings() {
   const motion = usePrefs((s) => s.motion); const setMotion = usePrefs((s) => s.setMotion);
   const [profile, setProfile] = React.useState<Record<string, string | number>>({});
   const [weights, setWeights] = React.useState<Record<string, number> | null>(null);
-  React.useEffect(() => { if (me.data) setProfile({ display_name: me.data.profile.display_name ?? "", institution_name: me.data.profile.institution_name ?? "", programme: me.data.profile.programme ?? "", semester: me.data.profile.semester ?? "", daily_hours: me.data.profile.daily_hours ?? 2 }); }, [me.data]);
+  const [profileSrc, setProfileSrc] = React.useState<unknown>(null);
+  if (me.data && me.data !== profileSrc) { setProfileSrc(me.data); setProfile({ display_name: me.data.profile.display_name ?? "", institution_name: me.data.profile.institution_name ?? "", programme: me.data.profile.programme ?? "", semester: me.data.profile.semester ?? "", daily_hours: me.data.profile.daily_hours ?? 2 }); }
   const DEFAULT_W: Record<string, number> = { recurrence: 0.3, marks: 0.25, recent: 0.15, syllabus: 0.15, consistency: 0.05, mastery_gap: 0.1 };
-  React.useEffect(() => { if (subject.data) setWeights(subject.data.score_weights ?? DEFAULT_W); }, [subject.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [weightsSrc, setWeightsSrc] = React.useState<unknown>(null);
+  if (subject.data && subject.data !== weightsSrc) { setWeightsSrc(subject.data); setWeights(subject.data.score_weights ?? DEFAULT_W); }
   const saveProfile = useMutation({ mutationFn: () => api("/profile", { method: "PUT", json: { ...profile, semester: profile.semester ? +profile.semester : null, daily_hours: +profile.daily_hours } }), onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }) });
   const saveWeights = useMutation({ mutationFn: (w: Record<string, number> | null) => api(`/subjects/${subjectId}`, { method: "PATCH", json: { score_weights: w } }), onSuccess: () => qc.invalidateQueries() });
   const total = weights ? Object.values(weights).reduce((a, b) => a + b, 0) : 1;

@@ -189,7 +189,7 @@ export function MockAttempt() {
   const live = q.data?.status === "in_progress" || q.data?.status === "started";
   React.useEffect(() => { if (!live) return; const t = setInterval(() => setElapsed((e) => e + 1), 1000); return () => clearInterval(t); }, [live]);
   const latest = React.useRef({ answers, flagged, elapsed });
-  latest.current = { answers, flagged, elapsed };
+  React.useEffect(() => { latest.current = { answers, flagged, elapsed }; });
   React.useEffect(() => {
     if (!live) return;
     const t = setInterval(() => {
@@ -364,7 +364,6 @@ export function FocusRoom() {
   const [notes, setNotes] = React.useState("");
   const [done, setDone] = React.useState<number | null>(null);
   React.useEffect(() => { if (!running) return; const t = setInterval(() => setLeft((l) => Math.max(0, l - 1)), 1000); return () => clearInterval(t); }, [running]);
-  React.useEffect(() => { if (running && left === 0) { setRunning(false); void finish(); } }, [left, running]); // eslint-disable-line react-hooks/exhaustive-deps
   const start = async () => {
     const s = await api<{ id: string }>("/focus", { method: "POST", json: { subject_id: subjectId, task_id: taskId, topic_key: topic || null, planned_minutes: minutes } });
     setSession(s); setLeft(minutes * 60); setRunning(true); setDone(null);
@@ -375,6 +374,9 @@ export function FocusRoom() {
     await api(`/focus/${session.id}`, { method: "PATCH", json: { notes, actual_minutes: actual, completed: left === 0 } }).catch(() => undefined);
     setDone(actual); setRunning(false); setSession(null);
   };
+  // The timer reaching zero ends the session; finish() only sets state after its request resolves.
+  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
+  React.useEffect(() => { if (running && left === 0) void finish(); }, [left, running]);
   if (demo) return <><PageHeader kicker="The Study Studio" title="Focus Room" /><DemoReadOnly what="Focus sessions" /></>;
   const t = analysis.data?.topics.find((x) => x.key === topic);
   return (

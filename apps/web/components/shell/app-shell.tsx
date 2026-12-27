@@ -25,7 +25,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [paletteOpen, setPaletteOpen] = React.useState(false);
 
-  React.useEffect(() => setMobileOpen(false), [pathname]);
+  const [lastPath, setLastPath] = React.useState(pathname);
+  if (pathname !== lastPath) { setLastPath(pathname); setMobileOpen(false); }
 
   // Keyboard shortcuts: ⌘K palette, ⌘J copilot, ⌘\ sidebar, "g" + key to jump.
   React.useEffect(() => {
