@@ -1,0 +1,7 @@
+User-Agent: *
+Allow: /
+Disallow: /app
+Disallow: /admin
+Disallow: /api
+
+Sitemap: https://vicky-45-11.github.io/PaperSignal/sitemap.xml
