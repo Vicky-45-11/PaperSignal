@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.turbo/
+__pycache__/
+*.pyc
+.venv/
+apps/api/var/
+.env
+.env.*
+!.env.example
+coverage/
+playwright-report/
+test-results/
+*.log
+.pytest_cache/
