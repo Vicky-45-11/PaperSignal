@@ -6,7 +6,7 @@ import * as React from "react";
 import { IconClose, IconMenu } from "@/components/shell/icons";
 import { cx } from "@/components/ui";
 
-const LINKS = [["/features", "Features"], ["/methodology", "Methodology"], ["/demo", "Live demo"], ["/help", "Help"]];
+const LINKS = [["/features", "Features"], ["/methodology", "Methodology"], ["/demo", "Live demo"], ["/tools", "Study tools"], ["/help", "Help"]];
 
 export function SiteHeader() {
   const path = usePathname();
@@ -40,7 +40,7 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   const cols: [string, [string, string][]][] = [
-    ["Product", [["/features", "Features"], ["/demo", "Live demo"], ["/changelog", "Changelog"], ["/signup", "Create an account"]]],
+    ["Product", [["/features", "Features"], ["/demo", "Live demo"], ["/tools", "Study tools"], ["/changelog", "Changelog"], ["/signup", "Create an account"]]],
     ["Trust", [["/methodology", "Methodology"], ["/privacy", "Privacy"], ["/terms", "Terms"]]],
     ["Support", [["/help", "Help centre"], ["/help#feedback", "Send feedback"], ["/login", "Sign in"]]],
   ];

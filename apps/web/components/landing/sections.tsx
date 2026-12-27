@@ -256,6 +256,28 @@ export function Philosophy() {
 /* ================================================================= FAQ + CTA */
 
 
+export function ToolsTeaser() {
+  const tools: [string, string][] = [
+    ["GPA and CGPA", "Credit-weighted semester GPA, and where it leaves your overall CGPA."],
+    ["Target planner", "The GPA you need next semester to reach the CGPA you want."],
+    ["Focus timer", "Short focus blocks with breaks, without leaving the page."],
+    ["Quick notes", "A scratchpad that saves in your browser as you type."],
+  ];
+  return (
+    <section aria-labelledby="tools-h" className="border-t border-line-strong bg-surface py-24">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+        <SectionHead id="tools-h" kicker="Free study tools" title="The small things, handled.">
+          Alongside the paper analysis, a few everyday tools for the semester. Free, no account, and nothing leaves your browser.
+        </SectionHead>
+        <ul className="grid gap-px border border-line-strong bg-line-strong sm:grid-cols-2 lg:grid-cols-4">
+          {tools.map(([t, d]) => <li key={t} className="bg-bg p-6"><p className="font-serif text-[1.4rem]">{t}</p><p className="mt-2 text-[14.5px] text-muted">{d}</p></li>)}
+        </ul>
+        <Link href="/tools" className="mt-8 inline-flex h-11 items-center border border-line-strong px-5 text-[14px] hover:bg-ink hover:text-bg">Open the study tools</Link>
+      </div>
+    </section>
+  );
+}
+
 export function Faq() {
   return (
     <section aria-labelledby="faq-h" className="border-t border-line-strong py-24">

@@ -4,6 +4,7 @@ export const FAQ_ITEMS: [string, string][] = [
   ["What if extraction gets a question wrong?", "Open the paper in the Verification Studio. Every extracted question sits beside its source page; you can edit, merge, split or exclude it, and your corrections survive re-analysis."],
   ["Do I need a syllabus?", "No, but it helps. With a syllabus, questions map to official units and topics and syllabus changes are detected. Without one, PaperSignal discovers topics from the questions themselves and labels them as discovered."],
   ["Does it use AI to write answers?", "Only from reference material you upload and are allowed to use, and every sourced sentence is cited. Without sources, the Answer Architect gives you a mark-appropriate structure to fill in. It never invents citations."],
+  ["Do I need an account?", "Not to look around. The live demo and the study tools (GPA and CGPA calculator, target planner, focus timer and notes) work without signing in. You need a free account to upload your own papers, because those are stored privately for you."],
   ["Who can see my papers?", "Only you. Files are private by default, administrators cannot open them, and you can export or delete everything at any time."],
   ["Which exam patterns does it understand?", "University semester papers with Part A/B/C and either-or choices, unit-wise papers, board-style sections, internal tests and objective papers. Sections, sub-parts, alternatives and marks are detected; anything uncertain is flagged for you to check."],
 ];

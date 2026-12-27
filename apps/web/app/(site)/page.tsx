@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SignalField } from "@/components/landing/hero";
 import { Intro } from "@/components/landing/intro";
 import { FAQ_ITEMS } from "@/components/landing/faq-data";
-import { EvidenceSection, Faq, FinalCta, FormatsPrivacy, Philosophy, Playground } from "@/components/landing/sections";
+import { EvidenceSection, Faq, FinalCta, FormatsPrivacy, Philosophy, Playground, ToolsTeaser } from "@/components/landing/sections";
 import { Story } from "@/components/landing/story";
 
 export const metadata: Metadata = {
@@ -45,6 +45,7 @@ export default function Landing() {
       <EvidenceSection />
       <FormatsPrivacy />
       <Philosophy />
+      <ToolsTeaser />
       <Faq />
       <FinalCta />
     </>
