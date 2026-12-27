@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 const H = "https://www.thehelpers.tech";
 const SEMS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 const SUBJECTS: [string, string[], string][] = [
-  ["Machine Learning", ["Notes", "Syllabus"], "/semesters"],
-  ["Operating Systems", ["PYQs", "Notes", "Syllabus"], "/semesters"],
+  ["Machine Learning", ["Notes", "Syllabus"], "/semesters/5/subjects/Machine%20Learning"],
+  ["Operating Systems", ["PYQs", "Notes", "Syllabus"], "/semesters/3/subjects/Operating%20Systems"],
   ["Calculus And Linear Algebra", ["PYQs", "Notes", "Syllabus"], "/semesters/1/subjects/Calculus%20And%20Linear%20Algebra"],
 ];
 const FAQ: [string, string][] = [
@@ -26,7 +26,14 @@ const btn = "inline-flex h-11 items-center px-5 text-[14px]";
 const solid = `${btn} bg-accent font-medium text-accent-contrast hover:brightness-110`;
 const line = `${btn} border border-line-strong hover:bg-ink hover:text-bg`;
 
+const INTERNAL: Record<string, string> = { "/": "/helper", "/semesters": "/helper/semesters", "/ct-papers": "/helper/ct-papers", "/kits": "/helper/kits", "/academia-revanced": "/helper/academia-revanced", "/study-plus": "/tools", "/contributors": "/help#feedback" };
+const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** Every Helper section opens inside PaperSignal; only true external sites (Chrome Web Store) leave. */
 function Ext({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
+  const sem = href.match(/^\/semesters\/(\d)(?:\/subjects\/(.+))?$/);
+  const local = sem ? (sem[2] ? `/helper/semesters/${sem[1]}/${slugify(decodeURIComponent(sem[2]))}` : `/helper/semesters/${sem[1]}`) : INTERNAL[href];
+  if (local) return <Link href={local} className={className}>{children}</Link>;
   return <a href={href.startsWith("http") ? href : `${H}${href}`} target="_blank" rel="noopener noreferrer" className={className}>{children}</a>;
 }
 
@@ -36,7 +43,7 @@ export default function Helper() {
       <div className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 py-3 text-[14px] sm:px-8">
           <p><strong>Enrollment coming up?</strong> Fill your course feedback in one click with Academia ReVanced. Marks, attendance and timetable too.</p>
-          <div className="flex gap-3"><Ext href="https://chromewebstore.google.com" className="text-accent hover:underline">Add to Chrome, free</Ext><Ext href="/academia-revanced" className="text-muted hover:text-ink">See features</Ext></div>
+          <div className="flex gap-3"><Ext href="https://chromewebstore.google.com/detail/academia-revanced/kkhjcadiccbncoajcohhndhdiijpgmdj" className="text-accent hover:underline">Add to Chrome, free</Ext><Ext href="/academia-revanced" className="text-muted hover:text-ink">See features</Ext></div>
         </div>
       </div>
 
@@ -137,7 +144,7 @@ export default function Helper() {
           <div className="mt-8 divide-y divide-line border-y border-line">
             {FAQ.map(([q, a]) => <details key={q} className="group py-5"><summary className="cursor-pointer list-none font-serif text-[1.35rem]">{q}</summary><p className="mt-3 text-[15.5px] text-muted">{a}</p></details>)}
           </div>
-          <p className="mt-10 text-[13px] text-faint">A student-run project. Independent of SRMIST. Full site: <Ext href="/" className="underline">thehelpers.tech</Ext></p>
+          <p className="mt-10 text-[13px] text-faint">A student-run project. Independent of SRMIST. Original site: <a href="https://www.thehelpers.tech" target="_blank" rel="noopener noreferrer" className="underline">thehelpers.tech</a></p>
         </div>
       </section>
     </>
