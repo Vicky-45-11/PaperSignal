@@ -149,7 +149,18 @@ limiter = RateLimiter()
 
 
 def client_ip(request: Request) -> str:
-    return (request.client.host if request.client else "unknown") or "unknown"
+    """The caller's address. X-Forwarded-For is honoured only when the direct peer is a
+    trusted proxy (by default the Next.js server on the same host); otherwise anyone could
+    spoof it to dodge rate limits. The right-most untrusted hop is the real client."""
+    peer = (request.client.host if request.client else "") or "unknown"
+    trusted = set(get_settings().trusted_proxies)
+    if peer not in trusted:
+        return peer
+    hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+    for h in reversed(hops):
+        if h not in trusted:
+            return h
+    return peer
 
 
 def auth_rate_limit(request: Request):

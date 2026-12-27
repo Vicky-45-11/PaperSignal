@@ -210,3 +210,18 @@ def test_feedback_is_accepted_anonymously(app):
     c = Client(app)
     r = c.post("/api/feedback", json={"message": "The heatmap is lovely", "page": "/help"})
     assert r.status_code == 201
+
+
+def test_client_ip_trusts_forwarded_for_only_from_trusted_proxy():
+    from starlette.requests import Request
+
+    from papersignal.security import client_ip
+
+    def req(peer, xff=None):
+        headers = [(b"x-forwarded-for", xff.encode())] if xff else []
+        return Request({"type": "http", "client": (peer, 1), "headers": headers})
+
+    assert client_ip(req("127.0.0.1", "203.0.113.9")) == "203.0.113.9"
+    assert client_ip(req("127.0.0.1", "1.1.1.1, 203.0.113.9")) == "203.0.113.9"  # left hops are client-controlled
+    assert client_ip(req("198.51.100.4", "203.0.113.9")) == "198.51.100.4"  # untrusted peer cannot spoof
+    assert client_ip(req("127.0.0.1")) == "127.0.0.1"

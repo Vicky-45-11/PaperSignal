@@ -1,0 +1,50 @@
+# Local, self-contained stack: Postgres + pgvector, API, worker, web.
+#   cp .env.example .env   # then set PAPERSIGNAL_SECRET_KEY
+#   docker compose -f infrastructure/docker/compose.yml --env-file .env up --build
+#   docker compose -f infrastructure/docker/compose.yml exec api python -m papersignal.seed   # optional demo data
+name: papersignal
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: papersignal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-papersignal}
+      POSTGRES_DB: papersignal
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U papersignal"]
+      interval: 5s
+      retries: 20
+
+  api:
+    build: ../../apps/api
+    env_file: ../../.env
+    environment:
+      PAPERSIGNAL_DATABASE_URL: postgresql+psycopg://papersignal:${POSTGRES_PASSWORD:-papersignal}@db:5432/papersignal
+      PAPERSIGNAL_FORWARDED_ALLOW_IPS: "*"
+    volumes: [storage:/data/storage]
+    depends_on: { db: { condition: service_healthy } }
+    expose: ["8000"]
+
+  worker:
+    build: ../../apps/api
+    command: ["python", "-m", "papersignal.jobs.worker"]
+    env_file: ../../.env
+    environment:
+      PAPERSIGNAL_DATABASE_URL: postgresql+psycopg://papersignal:${POSTGRES_PASSWORD:-papersignal}@db:5432/papersignal
+    volumes: [storage:/data/storage]
+    depends_on: { api: { condition: service_healthy } }
+    deploy: { replicas: 2 }
+
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+    environment:
+      PAPERSIGNAL_API_ORIGIN: http://api:8000
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata: {}
+  storage: {}

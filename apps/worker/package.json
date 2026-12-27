@@ -1,0 +1,8 @@
+{
+  "name": "@papersignal/worker",
+  "private": true,
+  "description": "Runs the PaperSignal job worker (Python). See README.md.",
+  "scripts": {
+    "dev": "cd ../api && python -m papersignal.jobs.worker"
+  }
+}

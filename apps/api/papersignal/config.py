@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     cookie_domain: str | None = None
     cors_origins: list[str] = ["http://localhost:3000"]
+    # Direct peers whose X-Forwarded-For header is believed (the web server's address).
+    trusted_proxies: list[str] = ["127.0.0.1", "::1"]
 
     # Upload + usage limits
     max_upload_mb: int = 20
