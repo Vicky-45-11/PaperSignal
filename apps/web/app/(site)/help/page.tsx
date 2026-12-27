@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { FeedbackForm } from "@/components/site/feedback-form";
 import { DocLayout, H2, PageIntro } from "@/components/site/page-kit";
@@ -23,7 +24,7 @@ export default function Help() {
         <H2 id="verify">Checking extractions</H2>
         <p>Open a paper from the Archive to see each question highlighted on its original page. Select a question to edit its text, marks or section, split it at the cursor, or mark it as reviewed. Pages read by OCR show their confidence; low-confidence pages deserve a closer look.</p>
         <H2 id="score">Reading the Signal Score</H2>
-        <p>The Signal Score ranks topics for study, from 0 to 100. Open any topic to see exactly how its score was built and which questions support it. It is never a probability. See the <a href="/methodology#score">methodology</a> for the formula.</p>
+        <p>The Signal Score ranks topics for study, from 0 to 100. Open any topic to see exactly how its score was built and which questions support it. It is never a probability. See the <Link href="/methodology#score">methodology</Link> for the formula.</p>
         <H2 id="plan">Making a plan</H2>
         <p>In the Strategy Room, enter the days and daily minutes you have. The Preparation Optimiser picks the topics that covered the most historical marks for that time; the study plan arranges them with prerequisites first and spaced revision.</p>
         <H2 id="shortcuts">Keyboard shortcuts</H2>

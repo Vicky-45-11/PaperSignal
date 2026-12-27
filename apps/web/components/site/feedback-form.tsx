@@ -2,8 +2,14 @@
 import * as React from "react";
 import { Button, Field, Textarea } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
+import { STATIC_DEMO } from "@/lib/static-demo";
 
 export function FeedbackForm() {
+  if (STATIC_DEMO) return <p className="border-l-2 border-accent bg-surface px-5 py-4">Feedback is collected in the full app. For now, please open an issue on the project&apos;s GitHub repository.</p>;
+  return <FeedbackFormLive />;
+}
+
+function FeedbackFormLive() {
   const [msg, setMsg] = React.useState("");
   const [state, setState] = React.useState<"idle" | "sending" | "sent" | "error">("idle");
   const [err, setErr] = React.useState("");

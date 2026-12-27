@@ -1,4 +1,5 @@
 "use client";
+import { withBase } from "@/lib/static-demo";
 import { useQuery } from "@tanstack/react-query";
 
 export type SnapTopic = {
@@ -17,7 +18,7 @@ export type Snapshot = {
 };
 
 export function useSnapshot() {
-  return useQuery({ queryKey: ["snapshot"], queryFn: async () => (await fetch("/demo-snapshot.json")).json() as Promise<Snapshot>, staleTime: Infinity });
+  return useQuery({ queryKey: ["snapshot"], queryFn: async () => (await fetch(withBase("/demo-snapshot.json"))).json() as Promise<Snapshot>, staleTime: Infinity });
 }
 
 /** Marks a topic contributed to each paper (either-or alternatives counted once per topic per paper). */

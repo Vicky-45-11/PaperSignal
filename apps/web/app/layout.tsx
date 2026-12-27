@@ -9,6 +9,7 @@ const sans = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swa
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex", display: "swap" });
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "PaperSignal", title: "PaperSignal — Find the signal in the past",
     description: "Academic intelligence for past examination papers. Explainable, evidence-linked, private by default.", images: ["/og.png"] },
   twitter: { card: "summary_large_image", images: ["/og.png"] },
-  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }], apple: "/apple-touch-icon.png" },
+  icons: { icon: [{ url: `${BASE}/favicon.svg`, type: "image/svg+xml" }], apple: `${BASE}/apple-touch-icon.png` },
 };
 
 export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#F4F1E8" }, { media: "(prefers-color-scheme: dark)", color: "#101512" }] };

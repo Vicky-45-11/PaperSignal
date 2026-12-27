@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { Callout, DocLayout, H2, PageIntro } from "@/components/site/page-kit";
 
@@ -37,7 +38,7 @@ export default function Privacy() {
         <H2 id="minors">Younger students</H2>
         <p>If you are under the age of digital consent where you live, you may use PaperSignal only with permission from a parent or guardian, which you confirm at sign-up.</p>
         <H2 id="contact">Contact</H2>
-        <p>Questions about privacy can be sent through the <a href="/help#feedback">feedback form</a>.</p>
+        <p>Questions about privacy can be sent through the <Link href="/help#feedback">feedback form</Link>.</p>
       </DocLayout>
     </>
   );

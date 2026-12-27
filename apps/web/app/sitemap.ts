@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 
+export const dynamic = "force-static";
+
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 const PAGES: [string, number][] = [
   ["/", 1], ["/demo", 0.9], ["/features", 0.8], ["/methodology", 0.8], ["/help", 0.6],

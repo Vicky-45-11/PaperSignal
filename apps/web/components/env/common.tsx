@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import type { Analysis } from "@papersignal/contracts";
 import * as React from "react";
 import { Empty, ErrorState, LinkButton, Notice, SkeletonBlock } from "@/components/ui";
@@ -9,7 +10,7 @@ import { useWorkspace } from "@/lib/subject-context";
 export function NoSubject() {
   return (
     <Empty title="No subject yet" action={<LinkButton href="/app/subjects" variant="primary">Create a subject</LinkButton>}>
-      Create a subject, add its syllabus and upload past papers. Or explore the <a className="link" href="/demo">public demo</a> first.
+      Create a subject, add its syllabus and upload past papers. Or explore the <Link className="link" href="/demo">public demo</Link> first.
     </Empty>
   );
 }
@@ -36,7 +37,7 @@ export function WithAnalysis({ children }: { children: (a: Analysis) => React.Re
 export function DemoReadOnly({ what }: { what: string }) {
   return (
     <Notice tone="demo" title="Available in your own workspace">
-      {what} saves your own data, so it is switched off in the public demo. <a className="link" href="/signup">Create a free workspace</a> to use it with your papers.
+      {what} saves your own data, so it is switched off in the public demo. <Link className="link" href="/signup">Create a free workspace</Link> to use it with your papers.
     </Notice>
   );
 }

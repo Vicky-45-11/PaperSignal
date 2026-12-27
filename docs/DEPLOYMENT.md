@@ -27,3 +27,16 @@ Any platform that runs containers and offers managed Postgres with pgvector work
 - Create the first admin by listing their email in `PAPERSIGNAL_ADMIN_EMAILS` before they sign up.
 - Review `/privacy` and `/terms` for your jurisdiction and fill in the operator details.
 - Back up the database and the storage volume.
+
+## Static edition (GitHub Pages)
+
+A free, read-only edition is published at https://vicky-45-11.github.io/PaperSignal/ from the `gh-pages` branch.
+
+How it is built:
+
+1. Run the API and web app locally with the synthetic demo seeded.
+2. `node apps/web/scripts/record-static-api.mjs /tmp/static-api /PaperSignal` calls the real API for every demo view (topic, paper and fingerprint details, replay, an optimiser grid, the suggested Copilot questions) and crawls every demo route, saving each response plus original files and page images.
+3. `apps/web/scripts/build-static.sh /tmp/static-api` copies the web app to `apps/web-static`, removes the signed-in workspace, admin and server proxy, and builds a static export with `NEXT_PUBLIC_STATIC_DEMO=1`.
+4. Copy `apps/web-static/out` (it includes `.nojekyll`) to the root of the `gh-pages` branch and push.
+
+In static mode `lib/api.ts` answers from `/static-api/manifest.json`. A request that was not recorded shows a clear "not available in the static demo" message; nothing is invented. Not available: accounts, uploads, writes, search, more than one filter at a time, and Copilot questions beyond the suggested ones. GitHub Pages is free only while the repository is public.

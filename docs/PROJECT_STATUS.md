@@ -14,6 +14,10 @@
 - The optional sentence-transformers embedding provider (model download blocked).
 - Live Claude API calls (no API key configured); the code paths fall back to retrieval-only answers.
 
+## Deployed
+
+- Static read-only edition on GitHub Pages: https://vicky-45-11.github.io/PaperSignal/ (see DEPLOYMENT.md). The full app (API, workers, accounts, uploads) is not hosted.
+
 ## Known gaps
 - Email verification and password reset (need an email provider).
 - Rate limiting is per process; needs a shared store for multiple API instances.

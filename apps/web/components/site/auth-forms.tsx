@@ -5,6 +5,21 @@ import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Field, Input, Notice } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
+import { STATIC_DEMO } from "@/lib/static-demo";
+
+function StaticNotice({ title }: { title: string }) {
+  return (
+    <>
+      <h1 className="font-serif text-[2.6rem] leading-tight">{title}</h1>
+      <p className="mt-4 text-muted">This is the static edition of PaperSignal: the landing page, the methodology and a read-only demo on sixteen synthetic papers. Accounts, uploads and your own analyses need the full app, which is not deployed yet.</p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link href="/demo" className="inline-flex h-11 items-center bg-accent px-5 text-[14px] font-medium text-accent-contrast">Explore the demo</Link>
+        <Link href="/methodology" className="inline-flex h-11 items-center border border-line-strong px-5 text-[14px]">Read the methodology</Link>
+      </div>
+    </>
+  );
+}
+
 
 function safeNext(n: string | null) {
   return n && n.startsWith("/") && !n.startsWith("//") ? n : "/app";
@@ -23,6 +38,11 @@ function useErrors() {
 }
 
 export function LoginForm() {
+  if (STATIC_DEMO) return <StaticNotice title="Sign-in is coming." />;
+  return <LoginFormLive />;
+}
+
+function LoginFormLive() {
   const sp = useSearchParams();
   const router = useRouter();
   const qc = useQueryClient();
@@ -58,6 +78,11 @@ export function LoginForm() {
 }
 
 export function SignupForm() {
+  if (STATIC_DEMO) return <StaticNotice title="Accounts are coming." />;
+  return <SignupFormLive />;
+}
+
+function SignupFormLive() {
   const sp = useSearchParams();
   const router = useRouter();
   const qc = useQueryClient();

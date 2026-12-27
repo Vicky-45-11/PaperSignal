@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 /* PaperSignal charts: thin SVG marks, recessive axes, hover tooltips, and a table view for every chart. */
 import type { SignalScore } from "@papersignal/contracts";
 import * as React from "react";
@@ -137,7 +138,7 @@ export function Heatmap({ rows, cols, onRow, rowHref }: {
             <tr key={r.key}>
               <th scope="row" className="sticky left-0 z-10 max-w-[220px] truncate bg-bg pr-3 text-left font-normal">
                 <span className="mr-1.5 inline-block h-2 w-2 rounded-[2px] align-middle" style={{ background: UNIT_COLOR(r.unit) }} aria-hidden />
-                {rowHref ? <a href={rowHref(r.key)} className="hover:underline">{r.label}</a> : <button onClick={() => onRow?.(r.key)} className="hover:underline">{r.label}</button>}
+                {rowHref ? <Link href={rowHref(r.key)} className="hover:underline">{r.label}</Link> : <button onClick={() => onRow?.(r.key)} className="hover:underline">{r.label}</button>}
               </th>
               {r.cells.map((v, i) => (
                 <td key={i} className="h-6 rounded-[2px]" style={{ background: `var(--heat-${bucket(v)})` }}
@@ -198,7 +199,7 @@ export function HBars({ items, format = (v) => v.toFixed(0), max: maxIn }: { ite
     <ul className="space-y-2">
       {items.map((it) => (
         <li key={it.key} className="grid grid-cols-[minmax(120px,1fr)_2fr_auto] items-center gap-3 text-[13px]">
-          <span className="truncate">{it.href ? <a href={it.href} className="hover:underline">{it.label}</a> : it.label}</span>
+          <span className="truncate">{it.href ? <Link href={it.href} className="hover:underline">{it.label}</Link> : it.label}</span>
           <span className="h-2 bg-surface-2"><span className="block h-full rounded-r-[2px]" style={{ width: `${(it.value / max) * 100}%`, background: it.color ?? "var(--accent)" }} /></span>
           <span className="num w-14 text-right text-muted">{format(it.value)}</span>
         </li>

@@ -6,6 +6,8 @@
 
 PaperSignal never predicts exam questions. Its **Signal Score** is a transparent study-priority heuristic, not a probability, and every number links back to the questions it came from.
 
+**Live static demo:** https://vicky-45-11.github.io/PaperSignal/ — the landing page, public pages and a read-only demo built from synthetic papers. It is a static export of responses recorded from the real API, so accounts, uploads, search, combined filters and free-form Copilot questions are not available there. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#static-edition-github-pages).
+
 ## What is in this repository
 
 | Path | What it is |

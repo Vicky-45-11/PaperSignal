@@ -1,4 +1,6 @@
 /* Same-origin API client. Cookie session + double-submit CSRF header on writes. */
+import { STATIC_DEMO, StaticUnavailable, staticFetch } from "./static-demo";
+
 export class ApiError extends Error {
   constructor(public status: number, message: string, public errors?: { field: string; message: string }[]) {
     super(message);
@@ -12,6 +14,13 @@ function csrf(): string {
 }
 
 export async function api<T = unknown>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+  if (STATIC_DEMO) {
+    try {
+      return (await staticFetch((init.method ?? "GET").toUpperCase(), path, init.json)) as T;
+    } catch (e) {
+      throw new ApiError(e instanceof StaticUnavailable ? 403 : 0, e instanceof Error ? e.message : "Unavailable in the static demo.");
+    }
+  }
   const headers = new Headers(init.headers);
   let body = init.body;
   if (init.json !== undefined) {
